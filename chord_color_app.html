@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>カラーハーモニー｜VoiceGrace</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root { --bg: #1a0f0a; --surface: #2a1a12; --cream: #FDF6EE; --brown: #8B6F5E; --rose: #E8A0A0; --text: #f5e6d8; --muted: #9E8E85; }
+  body { font-family: 'Zen Maru Gothic', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse at 20% 20%, rgba(232,160,160,0.08) 0%, transparent 50%), radial-gradient(ellipse at 80% 80%, rgba(212,197,226,0.06) 0%, transparent 50%); pointer-events: none; }
+  .header { width: 100%; padding: 14px 20px 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(232,160,160,0.15); }
+  .logo { font-size: 11px; color: var(--rose); letter-spacing: 0.15em; font-weight: 700; }
+  .title { font-size: 15px; font-weight: 900; color: var(--cream); }
+  .mode-tabs { display: flex; gap: 8px; padding: 14px 20px; width: 100%; max-width: 480px; }
+  .mode-tab { flex: 1; padding: 10px; border: none; border-radius: 12px; font-family: 'Zen Maru Gothic', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+  .mode-tab.active { background: var(--rose); color: white; box-shadow: 0 4px 16px rgba(232,160,160,0.35); }
+  .mode-tab:not(.active) { background: var(--surface); color: var(--muted); }
+  .main { width: 100%; max-width: 480px; padding: 0 16px; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .color-display { width: 100%; height: 110px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: all 0.4s; background: var(--surface); border: 2px solid rgba(255,255,255,0.05); position: relative; overflow: hidden; }
+  .color-display.lit { border-color: transparent; box-shadow: 0 0 60px var(--glow-color); }
+  .color-name { font-size: 26px; font-weight: 900; opacity: 0; transition: opacity 0.3s; }
+  .color-display.lit .color-name { opacity: 1; }
+  .chord-name { font-size: 11px; font-weight: 700; opacity: 0; transition: opacity 0.3s 0.1s; margin-top: 2px; }
+  .color-display.lit .chord-name { opacity: 0.9; }
+  .idle-mark { font-size: 32px; color: var(--muted); }
+  .color-display.lit .idle-mark { display: none; }
+  .notes-float { position: absolute; inset: 0; pointer-events: none; }
+  .fnote { position: absolute; font-size: 16px; opacity: 0; animation: floatUp 1.4s ease-out forwards; }
+  @keyframes floatUp { 0%{opacity:0;transform:translateY(0)} 30%{opacity:0.6} 100%{opacity:0;transform:translateY(-50px)} }
+  .chord-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; width: 100%; }
+  .chord-btn { aspect-ratio: 1; border: none; border-radius: 13px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: all 0.15s; box-shadow: 0 3px 10px rgba(0,0,0,0.3); }
+  .chord-btn:active { transform: scale(0.92); }
+  .chord-btn.playing { transform: scale(1.05); }
+  .btn-note { font-size: 11px; font-weight: 900; color: rgba(255,255,255,0.95); line-height: 1; }
+  .btn-de { font-size: 8px; font-weight: 700; color: rgba(255,255,255,0.65); letter-spacing: 0.03em; }
+  .btn-color { font-size: 8px; font-weight: 700; color: rgba(255,255,255,0.7); }
+  .game-area { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .score-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; background: var(--surface); border-radius: 14px; padding: 10px 16px; }
+  .score-item { text-align: center; }
+  .s-val { font-size: 20px; font-weight: 900; color: var(--rose); }
+  .s-label { font-size: 9px; color: var(--muted); letter-spacing: 0.1em; font-weight: 700; }
+  .game-question { width: 100%; background: var(--surface); border-radius: 18px; padding: 14px; text-align: center; border: 1px solid rgba(255,255,255,0.06); }
+  .q-label { font-size: 10px; color: var(--rose); font-weight: 700; letter-spacing: 0.15em; margin-bottom: 6px; }
+  .q-color { font-size: 24px; font-weight: 900; margin-bottom: 4px; min-height: 34px; }
+  .q-hint { font-size: 11px; color: var(--muted); }
+  .play-btn { background: var(--rose); border: none; border-radius: 50%; width: 50px; height: 50px; font-size: 18px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 20px rgba(232,160,160,0.4); color: white; }
+  .play-btn:active { transform: scale(0.9); }
+  .answer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+  .answer-btn { padding: 9px 3px; border: 2px solid transparent; border-radius: 10px; cursor: pointer; font-family: 'Zen Maru Gothic', sans-serif; font-weight: 900; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--cream); background: var(--surface); }
+  .answer-btn:active { transform: scale(0.95); }
+  .answer-btn.correct { border-color: #4ade80; background: rgba(74,222,128,0.15) !important; animation: cPulse 0.4s ease; }
+  .answer-btn.wrong { border-color: #f87171; background: rgba(248,113,113,0.15) !important; animation: wShake 0.4s ease; }
+  @keyframes cPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.04)} }
+  @keyframes wShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  .result-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .result-overlay.show { opacity: 1; pointer-events: all; }
+  .result-card { background: var(--surface); border-radius: 28px; padding: 30px 26px; text-align: center; border: 1px solid rgba(232,160,160,0.2); max-width: 300px; width: 90%; }
+  .r-emoji { font-size: 42px; margin-bottom: 10px; }
+  .r-title { font-size: 20px; font-weight: 900; color: var(--rose); margin-bottom: 6px; }
+  .r-score { font-size: 32px; font-weight: 900; color: var(--cream); margin-bottom: 4px; }
+  .r-streak { font-size: 12px; color: var(--rose); margin-bottom: 4px; font-weight: 700; }
+  .r-sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+  .r-btns { display: flex; gap: 10px; justify-content: center; }
+  .r-btn { border: none; border-radius: 12px; padding: 12px 18px; font-family: 'Zen Maru Gothic', sans-serif; font-size: 13px; font-weight: 700; color: white; cursor: pointer; }
+  .footer { padding: 14px; font-size: 9px; color: var(--muted); letter-spacing: 0.1em; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo">VOICEGRACE</div>
+  <div class="title">カラーハーモニー</div>
+  <div class="logo">🎵</div>
+</div>
+<div class="mode-tabs">
+  <button class="mode-tab active" onclick="setMode('practice')">🎹 れんしゅう</button>
+  <button class="mode-tab" onclick="setMode('game')">🎮 ゲーム</button>
+</div>
+<div class="main">
+  <div class="color-display" id="colorDisplay">
+    <div class="notes-float" id="notesFloat"></div>
+    <div class="idle-mark">♪</div>
+    <div class="color-name" id="colorName"></div>
+    <div class="chord-name" id="chordName"></div>
+  </div>
+  <div id="practiceMode">
+    <div class="chord-grid" id="chordGrid"></div>
+  </div>
+  <div id="gameMode" class="game-area hidden">
+    <div class="score-bar">
+      <div class="score-item"><div class="s-val" id="sCorrect">0</div><div class="s-label">せいかい</div></div>
+      <div class="score-item"><div class="s-val" id="sTotal">0</div><div class="s-label">もんだい</div></div>
+      <div class="score-item"><div class="s-val" id="sStreak">0</div><div class="s-label">れんぞく</div></div>
+    </div>
+    <div class="game-question">
+      <div class="q-label">このわおんはなにいろ？</div>
+      <div class="q-color" id="qColor">-</div>
+      <div class="q-hint" id="qHint">▶ を おして わおんを きいてね</div>
+    </div>
+    <button class="play-btn" onclick="playCurrentChord()">▶</button>
+    <div class="answer-grid" id="answerGrid"></div>
+  </div>
+</div>
+<div class="footer">© 酒井翔子 / VoiceGrace</div>
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-card">
+    <div class="r-emoji" id="rEmoji">🎉</div>
+    <div class="r-title" id="rTitle">すごい！</div>
+    <div class="r-score" id="rScore">10 / 10</div>
+    <div class="r-streak" id="rStreak">最高れんぞく：0</div>
+    <div class="r-sub">もう一回チャレンジしてみよう！</div>
+    <div class="r-btns">
+      <button class="r-btn" style="background:var(--rose)" onclick="restartGame()">もう一かい！</button>
+      <button class="r-btn" style="background:var(--brown)" onclick="startEndless()">∞ れんぞく</button>
+    </div>
+  </div>
+</div>
+<script>
+const CHORDS = [
+  // 行1：水色・エメラルド・ピンク・オレンジ
+  {id:'G7i',notes:[349.23,392.00,493.88],name:'ファソシ',de:'F G H',color:'水色',      hex:'#80C8E8',glow:'rgba(128,200,232,0.5)',text:'#2a3a00'},
+  {id:'Gii',notes:[293.66,392.00,493.88],name:'レソシ',  de:'D G H',color:'エメラルド',hex:'#40C0A0',glow:'rgba(64,192,160,0.5)', text:'#fff'},
+  {id:'Ci', notes:[329.63,392.00,523.25],name:'ミソド',  de:'E G C',color:'ピンク',    hex:'#F2A0A0',glow:'rgba(242,160,160,0.5)',text:'#fff'},
+  {id:'Fi', notes:[349.23,440.00,523.25],name:'ファラド',de:'F A C',color:'オレンジ',  hex:'#F08040',glow:'rgba(240,128,64,0.5)', text:'#fff'},
+  // 行2：青・黄緑・赤・黄色
+  {id:'G7', notes:[246.94,349.23,392.00],name:'シファソ',de:'H F G',color:'青',        hex:'#5090E0',glow:'rgba(80,144,224,0.5)', text:'#fff'},
+  {id:'Gi', notes:[246.94,293.66,392.00],name:'シレソ',  de:'H D G',color:'黄緑',      hex:'#A0D050',glow:'rgba(160,208,80,0.5)', text:'#2a3a00'},
+  {id:'C',  notes:[261.63,329.63,392.00],name:'ドミソ',  de:'C E G',color:'赤',        hex:'#E05555',glow:'rgba(224,85,85,0.5)',  text:'#fff'},
+  {id:'F',  notes:[261.63,349.23,440.00],name:'ドファラ',de:'C F A',color:'黄色',      hex:'#F0C040',glow:'rgba(240,192,64,0.5)', text:'#3a2a00'},
+  // 行3：紺・みどり・桃色・肌色
+  {id:'G7n',notes:[196.00,246.94,349.23],name:'ソシファ',de:'G H F',color:'紺色',      hex:'#2A4A8A',glow:'rgba(42,74,138,0.5)',  text:'#fff'},
+  {id:'G',  notes:[196.00,246.94,293.66],name:'ソシレ',  de:'G H D',color:'みどり',    hex:'#50B060',glow:'rgba(80,176,96,0.5)',  text:'#fff'},
+  {id:'Cii',notes:[196.00,261.63,329.63],name:'ソドミ',  de:'G C E',color:'桃色',      hex:'#F4B8C0',glow:'rgba(244,184,192,0.5)',text:'#4a3728'},
+  {id:'Fii',notes:[220.00,261.63,349.23],name:'ラドファ',de:'A C F',color:'肌色',      hex:'#F0C8A0',glow:'rgba(240,200,160,0.5)',text:'#3a2a00'},
+];
+
+let audioCtx=null, activeNodes=[];
+function getAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function stopAll(){activeNodes.forEach(n=>{try{n.stop()}catch(e){}});activeNodes=[];}
+
+function playPianoNote(ctx,freq,t,dur=2.0){
+  const mg=ctx.createGain(); mg.connect(ctx.destination);
+  [{r:1,g:0.55},{r:2,g:0.20},{r:3,g:0.10},{r:4,g:0.06},{r:5,g:0.04},{r:6,g:0.02},{r:7,g:0.01}].forEach(h=>{
+    const o=ctx.createOscillator(),gn=ctx.createGain();
+    o.type='sine'; o.frequency.value=freq*h.r;
+    gn.gain.setValueAtTime(0,t); gn.gain.linearRampToValueAtTime(h.g,t+0.008);
+    gn.gain.exponentialRampToValueAtTime(h.g*0.4,t+0.1); gn.gain.exponentialRampToValueAtTime(h.g*0.15,t+0.6);
+    gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(gn); gn.connect(mg); o.start(t); o.stop(t+dur+0.05); activeNodes.push(o);
+  });
+  mg.gain.setValueAtTime(0.22,t); mg.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+}
+
+function playChord(notes,dur=2.2){stopAll();const ctx=getAudio(),now=ctx.currentTime;notes.forEach(f=>playPianoNote(ctx,f,now,dur));}
+
+function playTone(freqs,dur=0.35){
+  const ctx=getAudio(),now=ctx.currentTime;
+  freqs.forEach((freq,i)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(0,now+i*0.12); g.gain.linearRampToValueAtTime(0.15,now+i*0.12+0.02);
+    g.gain.exponentialRampToValueAtTime(0.001,now+i*0.12+dur);
+    o.connect(g); g.connect(ctx.destination); o.start(now+i*0.12); o.stop(now+i*0.12+dur);
+  });
+}
+
+function playCorrectSound(){playTone([523.25,659.25,783.99]);}
+function playWrongSound(){
+  const ctx=getAudio(),now=ctx.currentTime;
+  [220,190].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=f;g.gain.setValueAtTime(0.08,now+i*0.15);g.gain.exponentialRampToValueAtTime(0.001,now+i*0.15+0.2);o.connect(g);g.connect(ctx.destination);o.start(now+i*0.15);o.stop(now+i*0.15+0.2);});
+}
+function playResultSound(good){good?playTone([523.25,659.25,783.99,1046.5],0.5):playTone([300,250,200],0.3);}
+
+function showColor(chord){
+  const d=document.getElementById('colorDisplay');
+  const cn=document.getElementById('colorName'),ch=document.getElementById('chordName');
+  d.style.background=chord.hex; d.style.setProperty('--glow-color',chord.glow); d.classList.add('lit');
+  cn.textContent=chord.color; cn.style.color=chord.text;
+  ch.textContent=chord.name+'（'+chord.de+'）'; ch.style.color=chord.text;
+  const fl=document.getElementById('notesFloat'); fl.innerHTML='';
+  ['♪','♫','♩','♬'].forEach((n,i)=>{
+    const el=document.createElement('div'); el.className='fnote'; el.textContent=n;
+    el.style.left=(15+i*22)+'%'; el.style.bottom='10%'; el.style.color=chord.text; el.style.animationDelay=(i*0.12)+'s';
+    fl.appendChild(el);
+  });
+  setTimeout(()=>{d.classList.remove('lit');d.style.background='var(--surface)';cn.textContent='';ch.textContent='';},2200);
+}
+
+function buildPracticeGrid(){
+  const grid=document.getElementById('chordGrid'); grid.innerHTML='';
+  CHORDS.forEach(chord=>{
+    const btn=document.createElement('button'); btn.className='chord-btn';
+    btn.style.background=chord.hex; btn.style.color=chord.text;
+    btn.innerHTML='<span class="btn-note">'+chord.name+'</span><span class="btn-de">'+chord.de+'</span><span class="btn-color">'+chord.color+'</span>';
+    btn.onclick=()=>{playChord(chord.notes);showColor(chord);btn.classList.add('playing');setTimeout(()=>btn.classList.remove('playing'),400);};
+    grid.appendChild(btn);
+  });
+}
+
+let gs={correct:0,total:0,streak:0,best:0,current:null,answered:false,maxQ:10,endless:false};
+
+function startGame(endless=false){
+  gs={correct:0,total:0,streak:0,best:0,current:null,answered:false,maxQ:10,endless};
+  updateScore(); nextQ();
+}
+function restartGame(){document.getElementById('resultOverlay').classList.remove('show');startGame(false);}
+function startEndless(){document.getElementById('resultOverlay').classList.remove('show');startGame(true);}
+function shuffle(arr){return[...arr].sort(()=>Math.random()-0.5);}
+
+function nextQ(){
+  if(!gs.endless&&gs.total>=gs.maxQ){showResult();return;}
+  gs.answered=false; gs.current=CHORDS[Math.floor(Math.random()*CHORDS.length)];
+  document.getElementById('qColor').textContent='？'; document.getElementById('qColor').style.color='var(--muted)';
+  document.getElementById('qHint').textContent='▶ を おして わおんを きいてね';
+  const grid=document.getElementById('answerGrid'); grid.innerHTML='';
+  CHORDS.forEach(opt=>{
+    const btn=document.createElement('button'); btn.className='answer-btn';
+    btn.style.background=opt.hex+'22'; btn.style.borderColor=opt.hex+'66';
+    btn.innerHTML='<span style="font-size:14px;color:'+opt.hex+'">●</span><span style="font-size:10px">'+opt.color+'</span>';
+    btn.onclick=()=>answer(btn,opt); grid.appendChild(btn);
+  });
+}
+
+function playCurrentChord(){if(gs.current){playChord(gs.current.notes);document.getElementById('qHint').textContent='きこえた？いろをえらんでね！';}}
+
+function answer(btn,chosen){
+  if(gs.answered)return; gs.answered=true; gs.total++;
+  const ok=chosen.id===gs.current.id;
+  if(ok){
+    gs.correct++; gs.streak++; gs.best=Math.max(gs.streak,gs.best);
+    btn.classList.add('correct');
+    document.getElementById('qColor').textContent=gs.current.color; document.getElementById('qColor').style.color=gs.current.hex;
+    showColor(gs.current); playChord(gs.current.notes); playCorrectSound();
+  } else {
+    gs.streak=0; btn.classList.add('wrong');
+    document.getElementById('qColor').textContent=gs.current.color; document.getElementById('qColor').style.color=gs.current.hex;
+    playWrongSound();
+    document.querySelectorAll('.answer-btn').forEach(b=>{const s=b.querySelector('span:last-child');if(s&&s.textContent===gs.current.color)b.classList.add('correct');});
+  }
+  updateScore(); setTimeout(()=>nextQ(),1200);
+}
+
+function updateScore(){
+  document.getElementById('sCorrect').textContent=gs.correct;
+  document.getElementById('sTotal').textContent=gs.total;
+  document.getElementById('sStreak').textContent=gs.streak;
+}
+
+function showResult(){
+  const pct=gs.correct/gs.maxQ;
+  document.getElementById('rScore').textContent=gs.correct+' / '+gs.maxQ;
+  document.getElementById('rStreak').textContent='最高れんぞく：'+gs.best;
+  playResultSound(pct>=0.7);
+  const [e,t]=pct>=0.9?['🌟','かんぺき！すごい！']:pct>=0.7?['🎉','よくできました！']:pct>=0.5?['🎵','もう少し！']:['🌱','れんしゅうしよう！'];
+  document.getElementById('rEmoji').textContent=e; document.getElementById('rTitle').textContent=t;
+  document.getElementById('resultOverlay').classList.add('show');
+}
+
+function setMode(mode){
+  document.querySelectorAll('.mode-tab').forEach((t,i)=>t.classList.toggle('active',(mode==='practice'&&i===0)||(mode==='game'&&i===1)));
+  const d=document.getElementById('colorDisplay'); d.classList.remove('lit'); d.style.background='var(--surface)';
+  document.getElementById('colorName').textContent=''; document.getElementById('chordName').textContent='';
+  if(mode==='practice'){document.getElementById('practiceMode').classList.remove('hidden');document.getElementById('gameMode').classList.add('hidden');}
+  else{document.getElementById('practiceMode').classList.add('hidden');document.getElementById('gameMode').classList.remove('hidden');startGame(false);}
+}
+
+buildPracticeGrid();
+</script>
+</body>
+</html>
